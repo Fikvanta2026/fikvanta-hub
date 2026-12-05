@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111118" />
+  <title>AppHub — Digital Products &amp; Web Apps Store</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Crisp Studio Typography: Outfit + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Outfit"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #F6F6F9;
+      color: #111118;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .studio-card {
+      background: #FFFFFF;
+      border: 1px solid #E6E6EE;
+      box-shadow: 0 2px 12px rgba(17, 17, 24, 0.03);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .studio-card:hover {
+      transform: translateY(-2px);
+      border-color: #CFCFD9;
+      box-shadow: 0 12px 30px -10px rgba(17, 17, 24, 0.09);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-modal { animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#111118] selection:text-white min-h-screen flex flex-col">
+
+  <!-- Main App Container -->
+  <div id="app" class="flex-1"></div>
+
+  <!-- Global Modal Root -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-root" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script type="module">
+    /* ==========================================================================
+     * 1. FIREBASE v11 IMPORTS & CONFIGURATION
+     * ========================================================================== */
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      addDoc,
+      collection,
+      onSnapshot,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const OWNER_PIN = '2026';
+    const FALLBACK_COVER = 'https://placehold.co/640x360/181822/FFFFFF?text=Web+App+Preview';
+    const CATEGORIES = ['All', 'E-Commerce', 'Business Tools', 'Booking & Services', 'AI & Utility', 'Custom'];
+
+    // For Vercel / External Hosting: Paste your Firebase Web App config below.
+    // Inside Preview, the environment automatically supplies __firebase_config.
+    const FALLBACK_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAitaDdlj_zIv_H_aKxH0wnC5aazqF_GNk",
+      authDomain: "fikvanta-apps.firebaseapp.com",
+      projectId: "fikvanta-apps",
+      storageBucket: "fikvanta-apps.firebasestorage.app",
+      messagingSenderId: "462983606644",
+      appId: "1:462983606644:web:0f7a9d194483cefe5e3c21",
+      measurementId: "G-6TMV0FG5YJ"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'fikvanta-app-hub';
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+
+    /* ==========================================================================
+     * 2. CRISP INLINE SVG ICONS (ZERO EMOJIS)
+     * ========================================================================== */
+    const ICONS = {
+      search: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>`,
+      arrowUpRight: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10"/></svg>`,
+      bag: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 13H5L6 7z"/><path stroke-linecap="round" d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>`,
+      lock: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+      close: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6L6 18M6 6l12 12"/></svg>`,
+      plus: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>`,
+      edit: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+      trash: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14"/></svg>`,
+      check: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`,
+      whatsapp: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.75 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.29-5.06-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .58.01.18.01.43-.07.67.51.25.6.84 2.06.91 2.21.08.15.13.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.38-.45.51-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.09 1.15 1.03 2.12 1.35 2.42 1.5.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.35.07.12.07.72-.17 1.4z"/></svg>`,
+      layers: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>`,
+      upload: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>`,
+    };
+
+    /* ==========================================================================
+     * 3. DEFAULT SEED DATA & IN-MEMORY STATE
+     * ========================================================================== */
+    const DEFAULT_STUDIO = {
+      name: 'Fikvanta Digital Studio',
+      tagline: 'Production-Ready Web Apps Built for Indian Businesses',
+      owner: 'Fikvanta Team',
+      whatsapp: '919876543210',
+      upi: 'fikvanta@upi',
+      city: 'Ahmedabad, India',
+    };
+
+    const DEFAULT_APPS = [
+      {
+        id: 'orderlink-saas',
+        name: 'OrderLink — WhatsApp Catalog & Storefront',
+        tagline: 'Instant single-link online catalog with WhatsApp checkout, multi-angle photos & YouTube review videos.',
+        category: 'E-Commerce',
+        status: 'Live',
+        featured: true,
+        liveUrl: 'https://orderlink-sigma.vercel.app',
+        coverUrl: 'https://placehold.co/800x500/1F1235/FFFFFF?text=OrderLink+Storefront',
+        priceMonthly: 299,
+        priceLifetime: 2999,
+        priceWhiteLabel: 9999,
+        description: 'Complete multi-merchant online storefront & order management PWA designed for local shops, auto parts dealers, bakeries, and service providers.',
+        features: [
+          'Quick-commerce storefront with floating ADD buttons',
+          'Multi-angle product photos + inline YouTube video player',
+          'Merchant Partner Hub with printable PDF invoices',
+          'WhatsApp order checkout, coupons & UPI pay links',
+        ],
+        createdAt: Date.now(),
+      },
+      {
+        id: 'billflow-pos',
+        name: 'BillFlow — Smart GST & Retail Billing',
+        tagline: 'Fast mobile-first invoicing, customer khata, and thermal/PDF bill generator for retail shops.',
+        category: 'Business Tools',
+        status: 'Live',
+        featured: false,
+        liveUrl: 'https://orderlink-sigma.vercel.app',
+        coverUrl: 'https://placehold.co/800x500/0B2E26/FFFFFF?text=BillFlow+Retail+POS',
+        priceMonthly: 249,
+        priceLifetime: 2499,
+        priceWhiteLabel: 7999,
+        description: 'Lightweight billing and khata tracker built for shopkeepers who want instant WhatsApp invoice sharing without bulky desktop software.',
+        features: [
+          '1-tap GST / Non-GST PDF invoice generation',
+          'Customer credit ledger & payment reminders',
+          'Daily sales & profit summary dashboard',
+        ],
+        createdAt: Date.now() - 1000,
+      },
+      {
+        id: 'bookslot-pro',
+        name: 'BookSlot — Salon & Service Appointments',
+        tagline: 'Online slot booking & WhatsApp confirmation system for salons, clinics, and repair technicians.',
+        category: 'Booking & Services',
+        status: 'Beta',
+        featured: false,
+        liveUrl: '',
+        coverUrl: 'https://placehold.co/800x500/261714/FFFFFF?text=BookSlot+Appointments',
+        priceMonthly: 199,
+        priceLifetime: 1999,
+        priceWhiteLabel: 6999,
+        description: 'Let clients pick available time slots, select services, and confirm bookings automatically on WhatsApp.',
+        features: [
+          'Live slot availability calendar',
+          'Automated WhatsApp booking confirmations',
+          'Service packages & advance UPI booking',
+        ],
+        createdAt: Date.now() - 2000,
+      },
+    ];
+
+    const state = {
+      studio: { ...DEFAULT_STUDIO },
+      apps: DEFAULT_APPS.map((a) => ({ ...a })),
+      inquiries: [],
+      category: 'All',
+      search: '',
+      ownerUnlocked: false,
+      ownerView: false,
+      ownerTab: 'apps',
+      isCloudLive: false,
+      cloudNote: 'Connecting to Firebase...',
+    };
+
+    /* ==========================================================================
+     * 4. FIREBASE INITIALIZATION & REAL-TIME FIRESTORE SYNC
+     * ========================================================================== */
+    function getStudioDocRef() {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'hub_studio', 'main');
+    }
+
+    function getAppsColRef() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'hub_apps');
+    }
+
+    function getAppDocRef(id) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'hub_apps', id);
+    }
+
+    function getInquiriesColRef() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'hub_inquiries');
+    }
+
+    async function initFirebase() {
+      let config = null;
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          config = JSON.parse(__firebase_config);
+        } else if (FALLBACK_FIREBASE_CONFIG.apiKey && FALLBACK_FIREBASE_CONFIG.projectId) {
+          config = FALLBACK_FIREBASE_CONFIG;
+        }
+      } catch (e) {
+        console.warn('Firebase config parse warning:', e);
+      }
+
+      if (!config || !config.apiKey) {
+        state.isCloudLive = false;
+        state.cloudNote = 'Preview Mode (Paste Firebase Config for Live Sync)';
+        render();
+        return;
+      }
+
+      try {
+        const app = initializeApp(config);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // RULE 3: Authenticate BEFORE any Firestore operations
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) return;
+
+        state.isCloudLive = true;
+        state.cloudNote = 'Firebase Live Sync';
+        render();
+
+        // Seed default apps once if collection is empty
+        try {
+          const existingApps = await getDocs(getAppsColRef());
+          if (existingApps.empty) {
+            await setDoc(getStudioDocRef(), { ...state.studio, updatedAt: Date.now() }, { merge: true });
+            for (const item of DEFAULT_APPS) {
+              await setDoc(getAppDocRef(item.id), item);
+            }
+          }
+        } catch (seedErr) {
+          console.warn('Initial seed check skipped:', seedErr);
+        }
+
+        // Real-time listener: Studio branding
+        onSnapshot(
+          getStudioDocRef(),
+          (snap) => {
+            if (snap.exists()) {
+              const d = snap.data();
+              state.studio = {
+                name: d.name || DEFAULT_STUDIO.name,
+                tagline: d.tagline || DEFAULT_STUDIO.tagline,
+                owner: d.owner || DEFAULT_STUDIO.owner,
+                whatsapp: d.whatsapp || DEFAULT_STUDIO.whatsapp,
+                upi: d.upi || '',
+                city: d.city || DEFAULT_STUDIO.city,
+              };
+              render();
+            }
+          },
+          (err) => {
+            console.error('Studio snapshot error:', err);
+          }
+        );
+
+        // Real-time listener: Web Apps Catalogue (RULE 2: simple collection query, sort in JS)
+        onSnapshot(
+          getAppsColRef(),
+          (snap) => {
+            const list = [];
+            snap.forEach((docSnap) => {
+              const d = docSnap.data();
+              list.push({
+                id: docSnap.id,
+                name: d.name || '',
+                tagline: d.tagline || '',
+                category: d.category || 'Business Tools',
+                status: d.status || 'Live',
+                featured: !!d.featured,
+                liveUrl: d.liveUrl || '',
+                coverUrl: d.coverUrl || FALLBACK_COVER,
+                priceMonthly: Number(d.priceMonthly) || 0,
+                priceLifetime: Number(d.priceLifetime) || 0,
+                priceWhiteLabel: Number(d.priceWhiteLabel) || 0,
+                description: d.description || '',
+                features: Array.isArray(d.features) ? d.features : [],
+                createdAt: Number(d.createdAt) || 0,
+              });
+            });
+            list.sort((a, b) => (Number(b.featured) - Number(a.featured)) || (b.createdAt - a.createdAt));
+            if (list.length > 0) state.apps = list;
+            render();
+          },
+          (err) => {
+            console.error('Apps snapshot error:', err);
+            showToast('Firebase sync error: ' + err.message, 'coral');
+          }
+        );
+
+        // Real-time listener: Purchase Inquiries
+        onSnapshot(
+          getInquiriesColRef(),
+          (snap) => {
+            const leads = [];
+            snap.forEach((docSnap) => {
+              leads.push({ id: docSnap.id, ...docSnap.data() });
+            });
+            leads.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+            state.inquiries = leads;
+            render();
+          },
+          (err) => {
+            console.error('Inquiries snapshot error:', err);
+          }
+        );
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        state.isCloudLive = false;
+        state.cloudNote = 'In-Memory Mode';
+        render();
+      }
+    }
+
+    /* ==========================================================================
+     * 5. UTILITIES & IMAGE COMPRESSION
+     * ========================================================================== */
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatINR(num) {
+      const n = Number(num) || 0;
+      return n === 0 ? 'Free' : '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
+
+    function showToast(msg, tone) {
+      const root = document.getElementById('toast-root');
+      if (!root) return;
+      const styles = {
+        dark: 'bg-[#111118] text-white',
+        green: 'bg-[#00875A] text-white',
+        coral: 'bg-[#FF4F2B] text-white',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center justify-between gap-2 animate-modal ${styles[tone] || styles.dark}`;
+      el.innerHTML = `<span>${esc(msg)}</span><button type="button" onclick="this.parentElement.remove()" class="opacity-80 hover:opacity-100">${ICONS.close}</button>`;
+      root.appendChild(el);
+      setTimeout(() => { if (el.parentElement) el.remove(); }, 3000);
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      if (root) {
+        root.classList.add('hidden');
+        root.innerHTML = '';
+      }
+    }
+
+    function statusBadge(status) {
+      if (status === 'Live') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#00875A] text-[10px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-[#00875A]"></span>LIVE</span>`;
+      if (status === 'Beta') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-extrabold">BETA</span>`;
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-extrabold">COMING SOON</span>`;
+    }
+
+    function compressCoverFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('File read error'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image'));
+          img.onload = () => {
+            const maxW = 720;
+            const scale = Math.min(1, maxW / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleCoverUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      showToast('Optimizing cover screenshot...', 'dark');
+      try {
+        const dataUrl = await compressCoverFile(file);
+        const urlInp = document.getElementById('ae-cover');
+        const prev = document.getElementById('ae-cover-preview');
+        if (urlInp) urlInp.value = dataUrl;
+        if (prev) prev.src = dataUrl;
+        showToast('Cover ready. Tap Save Web App.', 'green');
+      } catch (err) {
+        showToast('Could not process image', 'coral');
+      }
+      e.target.value = '';
+    }
+
+    /* ==========================================================================
+     * 6. APP DETAIL & PURCHASE / LICENSING MODAL
+     * ========================================================================== */
+    function openAppDetail(appId, focusBuy) {
+      const app = state.apps.find((a) => a.id === appId);
+      if (!app) return;
+
+      const plans = [
+        { id: 'Monthly', label: 'Monthly SaaS', sub: 'Hosted & maintained by us', price: app.priceMonthly },
+        { id: 'Lifetime', label: 'Lifetime License', sub: 'One-time fee, zero renewal', price: app.priceLifetime },
+        { id: 'White-Label', label: 'White-Label Brand', sub: 'Your logo, domain & setup', price: app.priceWhiteLabel },
+      ].filter((p) => p.price > 0);
+
+      const root = document.getElementById('modal-root');
+      root.classList.remove('hidden');
+      root.innerHTML = `
+        <div class="fixed inset-0 bg-[#111118]/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeModal()">
+          <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl animate-modal">
+            <div class="relative aspect-[16/9] bg-[#181822]">
+              <img src="${esc(app.coverUrl || FALLBACK_COVER)}" onerror="this.src='${FALLBACK_COVER}'" class="w-full h-full object-cover" />
+              <button type="button" onclick="closeModal()" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/95 text-[#111118] flex items-center justify-center shadow-md">${ICONS.close}</button>
+              <div class="absolute bottom-3 left-4 flex items-center gap-2">
+                ${statusBadge(app.status)}
+                <span class="px-2.5 py-0.5 rounded-full bg-[#111118]/85 text-white text-[10px] font-bold">${esc(app.category)}</span>
+              </div>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-5">
+              <div class="space-y-1.5">
+                <h2 class="text-xl font-extrabold text-[#111118]">${esc(app.name)}</h2>
+                <p class="text-xs text-neutral-600 leading-relaxed">${esc(app.description || app.tagline)}</p>
+              </div>
+
+              ${app.features && app.features.length > 0 ? `
+                <div class="bg-[#F8F8FB] border border-[#E6E6EE] rounded-2xl p-4 space-y-2">
+                  <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">Key Capabilities</h3>
+                  <ul class="space-y-1.5">
+                    ${app.features.map((f) => `
+                      <li class="text-xs text-neutral-800 flex items-start gap-2">
+                        <span class="text-[#00875A] mt-0.5 shrink-0">${ICONS.check}</span>
+                        <span>${esc(f)}</span>
+                      </li>
+                    `).join('')}
+                  </ul>
+                </div>
+              ` : ''}
+
+              ${app.liveUrl ? `
+                <a href="${esc(app.liveUrl)}" target="_blank" rel="noopener" class="w-full py-3 rounded-xl bg-[#F3F3F7] hover:bg-[#E7E7EF] text-[#111118] text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                  Open Live Web App ${ICONS.arrowUpRight}
+                </a>
+              ` : ''}
+
+              <form id="purchase-form" onsubmit="submitPurchase(event, '${app.id}')" class="space-y-3.5 border-t border-[#E6E6EE] pt-4">
+                <h3 class="text-sm font-extrabold text-[#111118]">Select Plan &amp; Purchase</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  ${plans.map((pl, i) => `
+                    <label class="cursor-pointer">
+                      <input type="radio" name="plan" value="${esc(pl.id)}|${pl.price}" ${i === 0 ? 'checked' : ''} class="peer hidden" />
+                      <div class="p-3 rounded-2xl border border-[#E6E6EE] peer-checked:border-[#111118] peer-checked:bg-[#111118] peer-checked:text-white transition space-y-1">
+                        <div class="text-[11px] font-extrabold">${esc(pl.label)}</div>
+                        <div class="font-mono text-base font-extrabold">${formatINR(pl.price)}</div>
+                        <div class="text-[10px] opacity-70 leading-tight">${esc(pl.sub)}</div>
+                      </div>
+                    </label>
+                  `).join('')}
+                </div>
+
+                ${state.studio.upi ? `
+                  <div class="px-3.5 py-2.5 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] flex items-center justify-between text-xs">
+                    <span class="font-bold text-[#065F46]">Direct UPI ID</span>
+                    <span class="font-mono font-extrabold text-[#047857]">${esc(state.studio.upi)}</span>
+                  </div>
+                ` : ''}
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input id="buy-name" type="text" required placeholder="Your Name *" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs font-semibold" />
+                  <input id="buy-phone" type="tel" required placeholder="WhatsApp / Mobile *" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs font-semibold" />
+                </div>
+                <input id="buy-biz" type="text" placeholder="Business / Shop Name (Optional)" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs" />
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#00875A] hover:bg-[#00734D] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md transition">
+                  ${ICONS.whatsapp}
+                  <span>Confirm &amp; Buy on WhatsApp</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (focusBuy) {
+        setTimeout(() => {
+          const formEl = document.getElementById('purchase-form');
+          if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+      }
+    }
+
+    async function submitPurchase(e, appId) {
+      e.preventDefault();
+      const app = state.apps.find((a) => a.id === appId);
+      if (!app) return;
+
+      const selected = document.querySelector('input[name="plan"]:checked');
+      const [planName, planPrice] = (selected ? selected.value : `Monthly|${app.priceMonthly}`).split('|');
+      const buyerName = document.getElementById('buy-name').value.trim();
+      const buyerPhone = document.getElementById('buy-phone').value.trim();
+      const buyerBiz = document.getElementById('buy-biz').value.trim();
+
+      const inquiry = {
+        app_id: app.id,
+        app_name: app.name,
+        plan_name: planName,
+        amount: Number(planPrice) || 0,
+        buyer_name: buyerName,
+        buyer_phone: buyerPhone,
+        buyer_business: buyerBiz || '',
+        createdAt: Date.now(),
+      };
+
+      // RULE 3: Guard Firestore write with auth check
+      if (state.isCloudLive && db && currentUser) {
+        try {
+          await addDoc(getInquiriesColRef(), inquiry);
+        } catch (err) {
+          console.warn('Inquiry cloud save warning:', err);
+          state.inquiries.unshift(inquiry);
+        }
+      } else {
+        state.inquiries.unshift(inquiry);
+      }
+
+      const msg = [
+        `*New Web App Purchase Inquiry*`,
+        `Studio: ${state.studio.name}`,
+        `App: *${app.name}*`,
+        `Plan: ${planName} (${formatINR(planPrice)})`,
+        `-------------------`,
+        `Name: ${buyerName}`,
+        `Phone: ${buyerPhone}`,
+        buyerBiz ? `Business: ${buyerBiz}` : null,
+        `-------------------`,
+        `Please share activation & onboarding details.`,
+      ].filter(Boolean).join('\n');
+
+      const waNum = String(state.studio.whatsapp || '').replace(/\D/g, '');
+      const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+      closeModal();
+      showToast('Inquiry logged in Firebase. Opening WhatsApp...', 'green');
+      window.open(waUrl, '_blank');
+    }
+
+    /* ==========================================================================
+     * 7. OWNER CONSOLE (PIN-PROTECTED) & FIRESTORE CRUD
+     * ========================================================================== */
+    function openOwnerPinModal() {
+      if (state.ownerUnlocked) {
+        state.ownerView = !state.ownerView;
+        render();
+        return;
+      }
+      const root = document.getElementById('modal-root');
+      root.classList.remove('hidden');
+      root.innerHTML = `
+        <div class="fixed inset-0 bg-[#111118]/70 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+          <div class="bg-white rounded-3xl w-full max-w-xs p-5 shadow-2xl space-y-4 animate-modal">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F3F3F7] text-[#111118] text-[10px] font-extrabold uppercase">${ICONS.lock} Owner Access</span>
+                <h3 class="text-base font-extrabold text-[#111118] mt-1">Manage App Hub</h3>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center">${ICONS.close}</button>
+            </div>
+            <p class="text-xs text-neutral-500">Enter your Owner PIN to add new web apps, edit pricing, or view purchase leads.</p>
+            <form onsubmit="verifyOwnerPin(event)" class="space-y-3">
+              <input id="hub-pin-inp" type="password" inputmode="numeric" required autocomplete="off" placeholder="Enter PIN" class="w-full px-4 py-3 rounded-xl border border-[#E6E6EE] text-center text-lg font-mono font-extrabold tracking-[0.35em]" />
+              <p id="hub-pin-err" class="hidden text-center text-xs font-bold text-rose-600">Incorrect PIN.</p>
+              <button type="submit" class="w-full py-3 rounded-2xl bg-[#111118] text-white text-xs font-extrabold">Unlock Manager</button>
+            </form>
+          </div>
+        </div>
+      `;
+      setTimeout(() => {
+        const inp = document.getElementById('hub-pin-inp');
+        if (inp) inp.focus();
+      }, 60);
+    }
+
+    function verifyOwnerPin(e) {
+      e.preventDefault();
+      const inp = document.getElementById('hub-pin-inp');
+      const err = document.getElementById('hub-pin-err');
+      if (((inp && inp.value) || '').trim() !== OWNER_PIN) {
+        if (err) err.classList.remove('hidden');
+        if (inp) { inp.value = ''; inp.focus(); }
+        return;
+      }
+      state.ownerUnlocked = true;
+      state.ownerView = true;
+      closeModal();
+      showToast('Owner Console unlocked', 'green');
+      render();
+    }
+
+    function openAppEditorModal(appId) {
+      const existing = appId ? state.apps.find((a) => a.id === appId) : null;
+      const root = document.getElementById('modal-root');
+      root.classList.remove('hidden');
+      root.innerHTML = `
+        <div class="fixed inset-0 bg-[#111118]/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeModal()">
+          <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-modal space-y-4">
+            <div class="flex items-center justify-between border-b border-[#E6E6EE] pb-3">
+              <h3 class="text-base font-extrabold text-[#111118]">${existing ? 'Edit Web App' : 'Add New Web App'}</h3>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center">${ICONS.close}</button>
+            </div>
+
+            <form onsubmit="saveAppEntry(event, '${existing ? existing.id : ''}')" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-neutral-700 mb-1">Web App Name *</label>
+                <input id="ae-name" type="text" required value="${esc(existing?.name || '')}" placeholder="e.g. OrderLink — WhatsApp Storefront" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs font-semibold" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-neutral-700 mb-1">Short Tagline *</label>
+                <input id="ae-tag" type="text" required value="${esc(existing?.tagline || '')}" placeholder="One-line pitch shown on card" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-neutral-700 mb-1">Category</label>
+                  <select id="ae-cat" class="w-full px-3 py-2.5 rounded-xl border border-[#E6E6EE] text-xs font-semibold bg-white">
+                    ${CATEGORIES.filter((c) => c !== 'All').map((c) => `<option value="${esc(c)}" ${existing?.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-neutral-700 mb-1">Status</label>
+                  <select id="ae-status" class="w-full px-3 py-2.5 rounded-xl border border-[#E6E6EE] text-xs font-semibold bg-white">
+                    ${['Live', 'Beta', 'Coming Soon'].map((s) => `<option value="${s}" ${existing?.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-neutral-700 mb-1">Live App URL (Vercel / Custom Domain)</label>
+                <input id="ae-url" type="text" value="${esc(existing?.liveUrl || '')}" placeholder="https://yourapp.vercel.app" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs font-mono" />
+              </div>
+
+              <div class="bg-[#F8F8FB] border border-[#E6E6EE] rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-bold text-neutral-700">Cover Screenshot</label>
+                  <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#111118] text-white text-[10px] font-bold cursor-pointer">
+                    ${ICONS.upload} Upload Image
+                    <input type="file" accept="image/*" class="hidden" onchange="handleCoverUpload(event)" />
+                  </label>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <img id="ae-cover-preview" src="${esc(existing?.coverUrl || FALLBACK_COVER)}" onerror="this.src='${FALLBACK_COVER}'" class="w-16 h-11 rounded-lg object-cover border border-[#E6E6EE] bg-white shrink-0" />
+                  <input id="ae-cover" type="text" value="${esc(existing?.coverUrl || '')}" placeholder="Or paste screenshot URL..." oninput="document.getElementById('ae-cover-preview').src=this.value||'${FALLBACK_COVER}'" class="flex-1 px-3 py-2 rounded-xl border border-[#E6E6EE] bg-white text-xs" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-neutral-600 mb-1">Monthly (₹)</label>
+                  <input id="ae-pm" type="number" min="0" value="${existing?.priceMonthly ?? 299}" class="w-full px-3 py-2 rounded-xl border border-[#E6E6EE] text-xs font-mono font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-neutral-600 mb-1">Lifetime (₹)</label>
+                  <input id="ae-pl" type="number" min="0" value="${existing?.priceLifetime ?? 2999}" class="w-full px-3 py-2 rounded-xl border border-[#E6E6EE] text-xs font-mono font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-neutral-600 mb-1">White-Label (₹)</label>
+                  <input id="ae-pw" type="number" min="0" value="${existing?.priceWhiteLabel ?? 9999}" class="w-full px-3 py-2 rounded-xl border border-[#E6E6EE] text-xs font-mono font-bold" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-neutral-700 mb-1">Full Description</label>
+                <textarea id="ae-desc" rows="2" placeholder="Explain who this app is built for..." class="w-full px-3.5 py-2 rounded-xl border border-[#E6E6EE] text-xs">${esc(existing?.description || '')}</textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-neutral-700 mb-1">Key Features (1 per line)</label>
+                <textarea id="ae-feat" rows="3" placeholder="Feature 1&#10;Feature 2&#10;Feature 3" class="w-full px-3.5 py-2 rounded-xl border border-[#E6E6EE] text-xs">${esc((existing?.features || []).join('\n'))}</textarea>
+              </div>
+
+              <label class="flex items-center gap-2 text-xs font-bold text-neutral-700 cursor-pointer pt-1">
+                <input id="ae-feat-flag" type="checkbox" ${existing?.featured ? 'checked' : ''} class="w-4 h-4 rounded accent-[#FF4F2B]" />
+                Spotlight as Featured Launch at top of Hub
+              </label>
+
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#111118] text-white text-xs font-extrabold shadow-md">
+                ${existing ? 'Update Web App' : 'Publish Web App'}
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    async function saveAppEntry(e, existingId) {
+      e.preventDefault();
+      const name = document.getElementById('ae-name').value.trim();
+      const featured = document.getElementById('ae-feat-flag').checked;
+
+      const entry = {
+        id: existingId || 'app-' + Date.now(),
+        name,
+        tagline: document.getElementById('ae-tag').value.trim(),
+        category: document.getElementById('ae-cat').value,
+        status: document.getElementById('ae-status').value,
+        liveUrl: document.getElementById('ae-url').value.trim(),
+        coverUrl: document.getElementById('ae-cover').value.trim() || `https://placehold.co/640x360/181822/FFFFFF?text=${encodeURIComponent(name)}`,
+        priceMonthly: Number(document.getElementById('ae-pm').value) || 0,
+        priceLifetime: Number(document.getElementById('ae-pl').value) || 0,
+        priceWhiteLabel: Number(document.getElementById('ae-pw').value) || 0,
+        description: document.getElementById('ae-desc').value.trim(),
+        features: document.getElementById('ae-feat').value.split('\n').map((s) => s.trim()).filter(Boolean),
+        featured,
+        createdAt: existingId ? (state.apps.find((a) => a.id === existingId)?.createdAt || Date.now()) : Date.now(),
+      };
+
+      if (state.isCloudLive && db && currentUser) {
+        try {
+          if (featured) {
+            for (const other of state.apps) {
+              if (other.id !== entry.id && other.featured) {
+                await setDoc(getAppDocRef(other.id), { featured: false }, { merge: true });
+              }
+            }
+          }
+          await setDoc(getAppDocRef(entry.id), entry);
+        } catch (err) {
+          showToast('Firebase save error: ' + err.message, 'coral');
+          return;
+        }
+      } else {
+        if (featured) state.apps.forEach((a) => { a.featured = false; });
+        if (existingId) {
+          const idx = state.apps.findIndex((a) => a.id === existingId);
+          if (idx >= 0) state.apps[idx] = entry;
+        } else {
+          state.apps.unshift(entry);
+        }
+      }
+
+      closeModal();
+      showToast(existingId ? 'App updated live' : 'New web app published live', 'green');
+      render();
+    }
+
+    async function deleteAppEntry(appId) {
+      if (state.isCloudLive && db && currentUser) {
+        try {
+          await deleteDoc(getAppDocRef(appId));
+        } catch (err) {
+          showToast('Delete error: ' + err.message, 'coral');
+          return;
+        }
+      }
+      state.apps = state.apps.filter((a) => a.id !== appId);
+      showToast('App removed from hub', 'dark');
+      render();
+    }
+
+    async function saveStudioSettings(e) {
+      e.preventDefault();
+      const updated = {
+        name: document.getElementById('st-name').value.trim(),
+        tagline: document.getElementById('st-tag').value.trim(),
+        whatsapp: document.getElementById('st-wa').value.replace(/\D/g, ''),
+        upi: document.getElementById('st-upi').value.trim(),
+        city: document.getElementById('st-city').value.trim(),
+        owner: state.studio.owner || DEFAULT_STUDIO.owner,
+        updatedAt: Date.now(),
+      };
+
+      if (state.isCloudLive && db && currentUser) {
+        try {
+          await setDoc(getStudioDocRef(), updated, { merge: true });
+        } catch (err) {
+          showToast('Firebase save error: ' + err.message, 'coral');
+          return;
+        }
+      }
+
+      state.studio = { ...state.studio, ...updated };
+      showToast('Studio branding saved live', 'green');
+      render();
+    }
+
+    /* ==========================================================================
+     * 8. MAIN RENDERER
+     * ========================================================================== */
+    function render() {
+      const appEl = document.getElementById('app');
+      if (!appEl) return;
+
+      const liveCount = state.apps.filter((a) => a.status === 'Live').length;
+      const featuredApp = state.apps.find((a) => a.featured) || state.apps[0] || null;
+      const filteredApps = state.apps.filter((a) => {
+        const catOk = state.category === 'All' || a.category === state.category;
+        const q = state.search.trim().toLowerCase();
+        const qOk = !q || a.name.toLowerCase().includes(q) || a.tagline.toLowerCase().includes(q) || a.category.toLowerCase().includes(q);
+        return catOk && qOk;
+      });
+
+      appEl.innerHTML = `
+        <!-- Top Navigation Bar -->
+        <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-[#E6E6EE]">
+          <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div onclick="state.ownerView=false;render()" class="flex items-center gap-2.5 cursor-pointer min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-[#111118] text-white flex items-center justify-center font-extrabold text-xs shrink-0">
+                ${esc((state.studio.name || 'AH').slice(0, 2).toUpperCase())}
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-[#111118] truncate">${esc(state.studio.name)}</div>
+                <div class="text-[10px] font-mono text-neutral-500 flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full ${state.isCloudLive ? 'bg-[#00875A]' : 'bg-amber-500'}"></span>
+                  <span>${esc(state.cloudNote)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="https://wa.me/${esc(String(state.studio.whatsapp || '').replace(/\D/g, ''))}" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#ECFDF5] text-[#00875A] text-xs font-extrabold">
+                ${ICONS.whatsapp} Custom Project
+              </a>
+              <button type="button" onclick="openOwnerPinModal()" class="px-3.5 py-2 rounded-xl ${state.ownerView ? 'bg-[#FF4F2B] text-white' : 'bg-[#111118] text-white'} text-xs font-extrabold flex items-center gap-1.5">
+                ${state.ownerView ? 'View Storefront' : `${ICONS.lock} Manage`}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        ${state.ownerView ? `
+          <!-- OWNER MANAGER VIEW -->
+          <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-[#FF4F2B]">Owner Console</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${state.isCloudLive ? 'bg-[#ECFDF5] text-[#00875A]' : 'bg-amber-50 text-amber-700'}">
+                    ${esc(state.cloudNote)}
+                  </span>
+                </div>
+                <h1 class="text-2xl font-extrabold text-[#111118] mt-0.5">Manage Your Web Apps Catalogue</h1>
+              </div>
+              <button type="button" onclick="openAppEditorModal(null)" class="px-4 py-2.5 rounded-xl bg-[#FF4F2B] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md">
+                ${ICONS.plus} Add New Web App
+              </button>
+            </div>
+
+            <!-- Owner Console Tabs -->
+            <div class="flex items-center gap-2 border-b border-[#E6E6EE] pb-3 overflow-x-auto no-scrollbar">
+              <button type="button" onclick="state.ownerTab='apps';render()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${state.ownerTab === 'apps' ? 'bg-[#111118] text-white' : 'bg-white border border-[#E6E6EE] text-neutral-600'}">
+                My Apps (${state.apps.length})
+              </button>
+              <button type="button" onclick="state.ownerTab='inquiries';render()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${state.ownerTab === 'inquiries' ? 'bg-[#111118] text-white' : 'bg-white border border-[#E6E6EE] text-neutral-600'}">
+                Purchase Leads (${state.inquiries.length})
+              </button>
+              <button type="button" onclick="state.ownerTab='settings';render()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${state.ownerTab === 'settings' ? 'bg-[#111118] text-white' : 'bg-white border border-[#E6E6EE] text-neutral-600'}">
+                Branding &amp; UPI
+              </button>
+            </div>
+
+            ${state.ownerTab === 'settings' ? `
+              <!-- Studio Brand Settings -->
+              <form onsubmit="saveStudioSettings(event)" class="bg-white border border-[#E6E6EE] rounded-2xl p-5 space-y-3.5">
+                <h2 class="text-sm font-extrabold text-[#111118]">Studio Branding &amp; Payment Details</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-neutral-600 mb-1">Hub / Brand Name</label>
+                    <input id="st-name" type="text" required value="${esc(state.studio.name)}" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-neutral-600 mb-1">Location / City</label>
+                    <input id="st-city" type="text" value="${esc(state.studio.city)}" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-bold text-neutral-600 mb-1">Hero Tagline</label>
+                    <input id="st-tag" type="text" value="${esc(state.studio.tagline)}" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-neutral-600 mb-1">Sales WhatsApp Number</label>
+                    <input id="st-wa" type="tel" required value="${esc(state.studio.whatsapp)}" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs font-mono" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-neutral-600 mb-1">UPI ID (Direct Payments)</label>
+                    <input id="st-upi" type="text" value="${esc(state.studio.upi)}" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs font-mono" />
+                  </div>
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#111118] text-white text-xs font-extrabold">Save Branding</button>
+              </form>
+            ` : state.ownerTab === 'inquiries' ? `
+              <!-- Purchase Leads List -->
+              <div class="space-y-2.5">
+                ${state.inquiries.length === 0 ? `
+                  <div class="bg-white border border-[#E6E6EE] rounded-2xl p-8 text-center text-xs text-neutral-500">
+                    No purchase inquiries yet. Whenever someone clicks "Buy Now" on any app, their details appear here in real time.
+                  </div>
+                ` : state.inquiries.map((inq) => `
+                  <div class="bg-white border border-[#E6E6EE] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-extrabold text-[#111118]">${esc(inq.buyer_name)}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-[#ECFDF5] text-[#00875A] text-[10px] font-mono font-bold">${esc(inq.app_name)} • ${esc(inq.plan_name)}</span>
+                      </div>
+                      <p class="text-xs text-neutral-500 mt-0.5">${esc(inq.buyer_phone)}${inq.buyer_business ? ' • ' + esc(inq.buyer_business) : ''}</p>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                      <span class="font-mono text-sm font-extrabold text-[#111118]">${formatINR(inq.amount)}</span>
+                      <a href="https://wa.me/${esc(String(inq.buyer_phone || '').replace(/\D/g, ''))}" target="_blank" class="px-3 py-1.5 rounded-xl bg-[#00875A] text-white text-xs font-bold">Reply WA</a>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <!-- Apps List -->
+              <div class="space-y-3">
+                ${state.apps.map((a) => `
+                  <div class="bg-white border border-[#E6E6EE] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                      <img src="${esc(a.coverUrl || FALLBACK_COVER)}" onerror="this.src='${FALLBACK_COVER}'" class="w-20 h-14 rounded-xl object-cover border border-[#E6E6EE] shrink-0" />
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <h3 class="text-sm font-extrabold text-[#111118] truncate">${esc(a.name)}</h3>
+                          ${statusBadge(a.status)}
+                          ${a.featured ? `<span class="px-2 py-0.5 rounded-md bg-[#FFF0EC] text-[#FF4F2B] text-[9px] font-extrabold">FEATURED</span>` : ''}
+                        </div>
+                        <p class="text-xs text-neutral-500 truncate mt-0.5">${esc(a.tagline)}</p>
+                        <p class="text-[11px] font-mono text-neutral-600 mt-1">Monthly ${formatINR(a.priceMonthly)} • Lifetime ${formatINR(a.priceLifetime)} • White-Label ${formatINR(a.priceWhiteLabel)}</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button type="button" onclick="openAppEditorModal('${a.id}')" class="px-3 py-2 rounded-xl bg-[#F3F3F7] text-[#111118] text-xs font-bold flex items-center gap-1">${ICONS.edit} Edit</button>
+                      <button type="button" onclick="deleteAppEntry('${a.id}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-1">${ICONS.trash}</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </main>
+        ` : `
+          <!-- PUBLIC APP STOREFRONT HUB -->
+          <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
+
+            <!-- Hero Header -->
+            <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div class="space-y-3 max-w-2xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E6EE] text-[11px] font-bold text-neutral-700">
+                  <span class="w-2 h-2 rounded-full bg-[#00875A]"></span>
+                  <span>${liveCount} Live Web Apps • Instant Launch &amp; Licensing</span>
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#111118] leading-[1.12]">
+                  ${esc(state.studio.tagline)}
+                </h1>
+                <p class="text-sm text-neutral-600 leading-relaxed">
+                  Explore every web application built in our studio. Try live demos directly in your browser, subscribe monthly, or get a white-label version for your own business.
+                </p>
+              </div>
+
+              <!-- Search Input -->
+              <div class="w-full lg:w-80 flex items-center gap-2.5 bg-white border border-[#E6E6EE] rounded-2xl px-4 py-3 shadow-xs">
+                <span class="text-neutral-400">${ICONS.search}</span>
+                <input type="text" value="${esc(state.search)}" oninput="state.search=this.value;render()" placeholder="Search web apps..." class="w-full text-xs font-semibold focus:outline-none bg-transparent" />
+                ${state.search ? `<button type="button" onclick="state.search='';render()" class="text-neutral-400">${ICONS.close}</button>` : ''}
+              </div>
+            </section>
+
+            <!-- Featured App Spotlight -->
+            ${featuredApp && state.category === 'All' && !state.search ? `
+              <section class="bg-[#111118] text-white rounded-[28px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-xl">
+                <div class="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between space-y-5">
+                  <div class="space-y-3">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-1 rounded-lg bg-[#FF4F2B] text-white text-[10px] font-extrabold uppercase tracking-wider">Featured Launch</span>
+                      <span class="px-2.5 py-1 rounded-lg bg-white/10 text-neutral-200 text-[10px] font-bold">${esc(featuredApp.category)}</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${esc(featuredApp.name)}</h2>
+                    <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed">${esc(featuredApp.description)}</p>
+                  </div>
+
+                  <div class="space-y-4">
+                    <div class="flex items-baseline gap-2 flex-wrap">
+                      <span class="text-[11px] text-neutral-400">Starting at</span>
+                      <span class="font-mono text-xl font-extrabold text-white">${formatINR(featuredApp.priceMonthly)}<span class="text-xs font-normal text-neutral-400">/mo</span></span>
+                      <span class="text-xs text-neutral-500">• Lifetime ${formatINR(featuredApp.priceLifetime)}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                      ${featuredApp.liveUrl ? `
+                        <a href="${esc(featuredApp.liveUrl)}" target="_blank" rel="noopener" class="px-5 py-3 rounded-xl bg-white text-[#111118] text-xs font-extrabold flex items-center gap-1.5 hover:bg-neutral-100 transition">
+                          Launch Live App ${ICONS.arrowUpRight}
+                        </a>
+                      ` : ''}
+                      <button type="button" onclick="openAppDetail('${featuredApp.id}', true)" class="px-5 py-3 rounded-xl bg-[#FF4F2B] text-white text-xs font-extrabold flex items-center gap-1.5 hover:bg-[#E63F1D] transition">
+                        ${ICONS.bag} Buy / Get License
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="lg:col-span-6 bg-[#1C1C26] p-4 sm:p-6 flex items-center justify-center">
+                  <img src="${esc(featuredApp.coverUrl || FALLBACK_COVER)}" onerror="this.src='${FALLBACK_COVER}'" class="w-full aspect-[16/10] object-cover rounded-2xl border border-white/10 shadow-2xl" />
+                </div>
+              </section>
+            ` : ''}
+
+            <!-- Category Filter Bar -->
+            <section class="space-y-5">
+              <div class="flex items-center justify-between gap-3 flex-wrap">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                  ${CATEGORIES.map((c) => `
+                    <button type="button" onclick="state.category='${esc(c)}';render()" class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${state.category === c ? 'bg-[#111118] text-white shadow-xs' : 'bg-white border border-[#E6E6EE] text-neutral-600 hover:text-[#111118]'}">
+                      ${esc(c)}
+                    </button>
+                  `).join('')}
+                </div>
+                <span class="text-xs font-mono text-neutral-500">${filteredApps.length} ${filteredApps.length === 1 ? 'App' : 'Apps'}</span>
+              </div>
+
+              <!-- Web Apps Grid -->
+              ${filteredApps.length === 0 ? `
+                <div class="bg-white border border-[#E6E6EE] rounded-3xl p-12 text-center space-y-2">
+                  <p class="text-sm font-bold text-[#111118]">No web apps matched your filter.</p>
+                  <button type="button" onclick="state.category='All';state.search='';render()" class="text-xs font-extrabold text-[#FF4F2B]">Reset Filters</button>
+                </div>
+              ` : `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  ${filteredApps.map((a) => `
+                    <article class="studio-card rounded-3xl overflow-hidden flex flex-col justify-between">
+                      <div>
+                        <div onclick="openAppDetail('${a.id}', false)" class="relative aspect-[16/10] bg-[#181822] overflow-hidden cursor-pointer">
+                          <img src="${esc(a.coverUrl || FALLBACK_COVER)}" onerror="this.src='${FALLBACK_COVER}'" class="w-full h-full object-cover" />
+                          <div class="absolute top-3 left-3">${statusBadge(a.status)}</div>
+                          <span class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#111118]/75 text-white text-[10px] font-bold">${esc(a.category)}</span>
+                        </div>
+
+                        <div class="p-5 space-y-2">
+                          <h3 onclick="openAppDetail('${a.id}', false)" class="text-base font-extrabold text-[#111118] cursor-pointer hover:text-[#FF4F2B] transition">${esc(a.name)}</h3>
+                          <p class="text-xs text-neutral-600 line-clamp-2 leading-relaxed">${esc(a.tagline)}</p>
+                        </div>
+                      </div>
+
+                      <div class="px-5 pb-5 pt-2 space-y-3.5">
+                        <div class="flex items-baseline justify-between pt-3 border-t border-[#F0F0F5]">
+                          <div>
+                            <span class="text-[10px] text-neutral-400 block">Starts from</span>
+                            <span class="font-mono text-sm font-extrabold text-[#111118]">${formatINR(a.priceMonthly)}<span class="text-[10px] font-normal text-neutral-500">/mo</span></span>
+                          </div>
+                          <button type="button" onclick="openAppDetail('${a.id}', false)" class="text-[11px] font-bold text-neutral-500 hover:text-[#111118]">Details &amp; Plans →</button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                          ${a.liveUrl ? `
+                            <a href="${esc(a.liveUrl)}" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-[#F3F3F7] hover:bg-[#E7E7EF] text-[#111118] text-xs font-extrabold flex items-center justify-center gap-1 transition">
+                              Open App ${ICONS.arrowUpRight}
+                            </a>
+                          ` : `
+                            <button type="button" disabled class="py-2.5 rounded-xl bg-neutral-100 text-neutral-400 text-xs font-bold cursor-not-allowed">Coming Soon</button>
+                          `}
+                          <button type="button" onclick="openAppDetail('${a.id}', true)" class="py-2.5 rounded-xl bg-[#111118] hover:bg-[#FF4F2B] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                            ${ICONS.bag} Buy Now
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  `).join('')}
+                </div>
+              `}
+            </section>
+          </main>
+        `}
+
+        <!-- Minimal Studio Footer -->
+        <footer class="border-t border-[#E6E6EE] bg-white mt-12">
+          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
+            <div class="flex items-center gap-2 font-semibold text-[#111118]">
+              ${ICONS.layers}
+              <span>${esc(state.studio.name)}</span>
+            </div>
+            <div>Built &amp; operated in ${esc(state.studio.city)} • Direct Licensing &amp; Custom Builds</div>
+          </div>
+        </footer>
+      `;
+    }
+
+    // Expose module handlers globally for inline HTML attributes
+    window.state = state;
+    window.render = render;
+    window.closeModal = closeModal;
+    window.openAppDetail = openAppDetail;
+    window.submitPurchase = submitPurchase;
+    window.openOwnerPinModal = openOwnerPinModal;
+    window.verifyOwnerPin = verifyOwnerPin;
+    window.openAppEditorModal = openAppEditorModal;
+    window.saveAppEntry = saveAppEntry;
+    window.deleteAppEntry = deleteAppEntry;
+    window.saveStudioSettings = saveStudioSettings;
+    window.handleCoverUpload = handleCoverUpload;
+
+    render();
+    initFirebase();
+  </script>
+</body>
+</html>
