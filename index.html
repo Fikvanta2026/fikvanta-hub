@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#111118" />
-  <title>AppHub — Digital Products &amp; Web Apps Store</title>
+  <title>Fikvanta — Simple Business Apps on One Platform</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -28,10 +28,18 @@
   </script>
 
   <style>
+    html { scroll-behavior: smooth; }
+
     body {
       background-color: #F6F6F9;
       color: #111118;
       font-family: 'Outfit', sans-serif;
+    }
+
+    .odoo-highlight {
+      background: linear-gradient(180deg, transparent 58%, #FFE2D9 58%);
+      padding: 0 4px;
+      border-radius: 4px;
     }
 
     .studio-card {
@@ -123,18 +131,46 @@
       whatsapp: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.75 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.29-5.06-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .58.01.18.01.43-.07.67.51.25.6.84 2.06.91 2.21.08.15.13.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.38-.45.51-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.09 1.15 1.03 2.12 1.35 2.42 1.5.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.35.07.12.07.72-.17 1.4z"/></svg>`,
       layers: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>`,
       upload: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>`,
+      clock: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>`,
+      shield: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/></svg>`,
+      chevron: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>`,
+      zap: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
     };
+
+    const FAQ_ITEMS = [
+      {
+        q: 'Can I try an app before paying anything?',
+        a: 'Yes. Every live app includes a 14-day free trial. Just tap "Start Free Trial", create your shop account in 60 seconds, and test it on your phone with zero card or advance payment.',
+      },
+      {
+        q: 'Do I need a laptop or technical skills to use these apps?',
+        a: 'No. All apps are mobile-first web apps that run directly in Chrome or Safari on any Android or iPhone. You can also add them to your phone home screen like a normal app.',
+      },
+      {
+        q: 'Is there any commission on my orders or sales?',
+        a: 'Zero commission. 100% of your sales and UPI payments go directly to your own bank account. You only pay a flat, transparent plan fee after your free trial.',
+      },
+      {
+        q: 'Is my business and customer data safe?',
+        a: 'Yes. All apps run on secure Google Firebase and Supabase cloud servers with encrypted connections. You never need to buy separate hosting or cloud storage.',
+      },
+      {
+        q: 'How do I activate a paid plan or get help?',
+        a: 'We operate 100% self-serve to keep prices affordable. After your trial, select your plan on this website, pay via UPI, and send the confirmation on WhatsApp. Support is WhatsApp-only (no phone calls) during evening hours.',
+      },
+    ];
 
     /* ==========================================================================
      * 3. DEFAULT SEED DATA & IN-MEMORY STATE
      * ========================================================================== */
     const DEFAULT_STUDIO = {
-      name: 'Fikvanta Digital Studio',
-      tagline: 'Production-Ready Web Apps Built for Indian Businesses',
+      name: 'Fikvanta',
+      tagline: 'All your business apps on one simple platform.',
       owner: 'Fikvanta Team',
       whatsapp: '919876543210',
       upi: 'fikvanta@upi',
       city: 'Ahmedabad, India',
+      supportHours: 'WhatsApp Only (No Calls) • 7:00 PM – 10:00 PM IST',
     };
 
     const DEFAULT_APPS = [
@@ -210,6 +246,7 @@
       ownerUnlocked: false,
       ownerView: false,
       ownerTab: 'apps',
+      openFaqIdx: 0,
       isCloudLive: false,
       cloudNote: 'Connecting to Firebase...',
     };
@@ -298,6 +335,7 @@
                 whatsapp: d.whatsapp || DEFAULT_STUDIO.whatsapp,
                 upi: d.upi || '',
                 city: d.city || DEFAULT_STUDIO.city,
+                supportHours: d.supportHours || DEFAULT_STUDIO.supportHours,
               };
               render();
             }
@@ -498,13 +536,16 @@
               ` : ''}
 
               ${app.liveUrl ? `
-                <a href="${esc(app.liveUrl)}" target="_blank" rel="noopener" class="w-full py-3 rounded-xl bg-[#F3F3F7] hover:bg-[#E7E7EF] text-[#111118] text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                  Open Live Web App ${ICONS.arrowUpRight}
+                <a href="${esc(app.liveUrl)}" target="_blank" rel="noopener" class="w-full py-3.5 rounded-2xl bg-[#111118] hover:bg-[#FF4F2B] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
+                  Start 14-Day Free Trial (Self-Serve) ${ICONS.arrowUpRight}
                 </a>
               ` : ''}
 
               <form id="purchase-form" onsubmit="submitPurchase(event, '${app.id}')" class="space-y-3.5 border-t border-[#E6E6EE] pt-4">
-                <h3 class="text-sm font-extrabold text-[#111118]">Select Plan &amp; Purchase</h3>
+                <div>
+                  <h3 class="text-sm font-extrabold text-[#111118]">Ready to Upgrade? Select Plan</h3>
+                  <p class="text-[11px] text-neutral-500 mt-0.5">Already tested the free trial? Pick a plan below to activate via WhatsApp.</p>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   ${plans.map((pl, i) => `
                     <label class="cursor-pointer">
@@ -533,8 +574,9 @@
 
                 <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#00875A] hover:bg-[#00734D] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md transition">
                   ${ICONS.whatsapp}
-                  <span>Confirm &amp; Buy on WhatsApp</span>
+                  <span>Request Activation on WhatsApp</span>
                 </button>
+                <p class="text-center text-[10px] text-neutral-500">${esc(state.studio.supportHours || DEFAULT_STUDIO.supportHours)}</p>
               </form>
             </div>
           </div>
@@ -824,6 +866,7 @@
         whatsapp: document.getElementById('st-wa').value.replace(/\D/g, ''),
         upi: document.getElementById('st-upi').value.trim(),
         city: document.getElementById('st-city').value.trim(),
+        supportHours: document.getElementById('st-hours').value.trim() || DEFAULT_STUDIO.supportHours,
         owner: state.studio.owner || DEFAULT_STUDIO.owner,
         updatedAt: Date.now(),
       };
@@ -859,30 +902,36 @@
       });
 
       appEl.innerHTML = `
-        <!-- Top Navigation Bar -->
-        <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-[#E6E6EE]">
+        <!-- Clean SaaS Navigation Bar (Zero Admin Clutter) -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E6E6EE]">
           <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-            <div onclick="state.ownerView=false;render()" class="flex items-center gap-2.5 cursor-pointer min-w-0">
+            <div onclick="state.ownerView=false;render();window.scrollTo({top:0,behavior:'smooth'})" class="flex items-center gap-2.5 cursor-pointer min-w-0">
               <div class="w-9 h-9 rounded-xl bg-[#111118] text-white flex items-center justify-center font-extrabold text-xs shrink-0">
-                ${esc((state.studio.name || 'AH').slice(0, 2).toUpperCase())}
+                ${esc((state.studio.name || 'FV').slice(0, 2).toUpperCase())}
               </div>
               <div class="min-w-0">
                 <div class="text-sm font-extrabold text-[#111118] truncate">${esc(state.studio.name)}</div>
-                <div class="text-[10px] font-mono text-neutral-500 flex items-center gap-1.5">
-                  <span class="w-1.5 h-1.5 rounded-full ${state.isCloudLive ? 'bg-[#00875A]' : 'bg-amber-500'}"></span>
-                  <span>${esc(state.cloudNote)}</span>
-                </div>
+                <div class="text-[10px] text-neutral-500 truncate">Simple Business Apps</div>
               </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
-              <a href="https://wa.me/${esc(String(state.studio.whatsapp || '').replace(/\D/g, ''))}" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#ECFDF5] text-[#00875A] text-xs font-extrabold">
-                ${ICONS.whatsapp} Custom Project
-              </a>
-              <button type="button" onclick="openOwnerPinModal()" class="px-3.5 py-2 rounded-xl ${state.ownerView ? 'bg-[#FF4F2B] text-white' : 'bg-[#111118] text-white'} text-xs font-extrabold flex items-center gap-1.5">
-                ${state.ownerView ? 'View Storefront' : `${ICONS.lock} Manage`}
+            ${state.ownerView ? `
+              <button type="button" onclick="state.ownerView=false;render()" class="px-4 py-2 rounded-xl bg-[#FF4F2B] text-white text-xs font-extrabold">
+                Back to Website
               </button>
-            </div>
+            ` : `
+              <nav class="hidden md:flex items-center gap-6 text-xs font-bold text-neutral-600">
+                <a href="#apps-catalogue" class="hover:text-[#111118] transition">Apps</a>
+                <a href="#how-it-works" class="hover:text-[#111118] transition">How It Works</a>
+                <a href="#faq" class="hover:text-[#111118] transition">FAQ</a>
+              </nav>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <a href="#apps-catalogue" class="px-4 py-2.5 rounded-xl bg-[#111118] hover:bg-[#FF4F2B] text-white text-xs font-extrabold transition">
+                  Start Free Trial
+                </a>
+              </div>
+            `}
           </div>
         </header>
 
@@ -942,6 +991,10 @@
                     <label class="block text-[11px] font-bold text-neutral-600 mb-1">UPI ID (Direct Payments)</label>
                     <input id="st-upi" type="text" value="${esc(state.studio.upi)}" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs font-mono" />
                   </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-bold text-neutral-600 mb-1">Async Support Hours Note (Shown on Website)</label>
+                    <input id="st-hours" type="text" value="${esc(state.studio.supportHours || DEFAULT_STUDIO.supportHours)}" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E6EE] text-xs" />
+                  </div>
                 </div>
                 <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#111118] text-white text-xs font-extrabold">Save Branding</button>
               </form>
@@ -969,25 +1022,23 @@
                 `).join('')}
               </div>
             ` : `
-              <!-- Apps List -->
+              <!-- Owner Apps List -->
               <div class="space-y-3">
                 ${state.apps.map((a) => `
-                  <div class="bg-white border border-[#E6E6EE] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div class="flex items-center gap-3.5 min-w-0">
-                      <img src="${esc(a.coverUrl || FALLBACK_COVER)}" onerror="this.src='${FALLBACK_COVER}'" class="w-20 h-14 rounded-xl object-cover border border-[#E6E6EE] shrink-0" />
+                  <div class="bg-white border border-[#E6E6EE] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <img src="${esc(a.coverUrl || FALLBACK_COVER)}" onerror="this.src='${FALLBACK_COVER}'" class="w-16 h-11 rounded-xl object-cover border border-[#E6E6EE] shrink-0" />
                       <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                          <h3 class="text-sm font-extrabold text-[#111118] truncate">${esc(a.name)}</h3>
+                          <span class="text-sm font-extrabold text-[#111118] truncate">${esc(a.name)}</span>
                           ${statusBadge(a.status)}
-                          ${a.featured ? `<span class="px-2 py-0.5 rounded-md bg-[#FFF0EC] text-[#FF4F2B] text-[9px] font-extrabold">FEATURED</span>` : ''}
                         </div>
-                        <p class="text-xs text-neutral-500 truncate mt-0.5">${esc(a.tagline)}</p>
-                        <p class="text-[11px] font-mono text-neutral-600 mt-1">Monthly ${formatINR(a.priceMonthly)} • Lifetime ${formatINR(a.priceLifetime)} • White-Label ${formatINR(a.priceWhiteLabel)}</p>
+                        <p class="text-xs text-neutral-500 truncate">${esc(a.category)} • Monthly ${formatINR(a.priceMonthly)} • Lifetime ${formatINR(a.priceLifetime)}</p>
                       </div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                      <button type="button" onclick="openAppEditorModal('${a.id}')" class="px-3 py-2 rounded-xl bg-[#F3F3F7] text-[#111118] text-xs font-bold flex items-center gap-1">${ICONS.edit} Edit</button>
-                      <button type="button" onclick="deleteAppEntry('${a.id}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-1">${ICONS.trash}</button>
+                      <button type="button" onclick="openAppEditorModal('${a.id}')" class="px-3 py-1.5 rounded-xl bg-[#F3F3F7] hover:bg-[#E7E7EF] text-[#111118] text-xs font-bold inline-flex items-center gap-1">${ICONS.edit} Edit</button>
+                      <button type="button" onclick="deleteAppEntry('${a.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold inline-flex items-center gap-1">${ICONS.trash} Delete</button>
                     </div>
                   </div>
                 `).join('')}
@@ -995,39 +1046,68 @@
             `}
           </main>
         ` : `
-          <!-- PUBLIC APP STOREFRONT HUB -->
-          <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
+          <!-- PUBLIC ODOO-INSPIRED SELF-SERVE WEBSITE -->
+          <main class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-16">
 
-            <!-- Hero Header -->
-            <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div class="space-y-3 max-w-2xl">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E6EE] text-[11px] font-bold text-neutral-700">
-                  <span class="w-2 h-2 rounded-full bg-[#00875A]"></span>
-                  <span>${liveCount} Live Web Apps • Instant Launch &amp; Licensing</span>
-                </div>
-                <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#111118] leading-[1.12]">
-                  ${esc(state.studio.tagline)}
-                </h1>
-                <p class="text-sm text-neutral-600 leading-relaxed">
-                  Explore every web application built in our studio. Try live demos directly in your browser, subscribe monthly, or get a white-label version for your own business.
-                </p>
+            <!-- 1. Crystal-Clear Business Hero (Odoo Vibe) -->
+            <section class="text-center max-w-3xl mx-auto space-y-6">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E6EE] text-[11px] font-bold text-neutral-700 shadow-xs">
+                <span class="w-2 h-2 rounded-full bg-[#00875A]"></span>
+                <span>${liveCount} Ready-to-Use Business Apps • 14-Day Free Trial</span>
               </div>
 
-              <!-- Search Input -->
-              <div class="w-full lg:w-80 flex items-center gap-2.5 bg-white border border-[#E6E6EE] rounded-2xl px-4 py-3 shadow-xs">
-                <span class="text-neutral-400">${ICONS.search}</span>
-                <input type="text" value="${esc(state.search)}" oninput="state.search=this.value;render()" placeholder="Search web apps..." class="w-full text-xs font-semibold focus:outline-none bg-transparent" />
-                ${state.search ? `<button type="button" onclick="state.search='';render()" class="text-neutral-400">${ICONS.close}</button>` : ''}
+              <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#111118] leading-[1.12]">
+                All your business apps on <span class="odoo-highlight">one simple platform.</span>
+              </h1>
+
+              <p class="text-sm sm:text-base text-neutral-600 leading-relaxed max-w-2xl mx-auto">
+                Run your online store, WhatsApp orders, billing, and bookings directly from your phone. Start your free trial yourself in 60 seconds — no sales calls, no setup fees, and ₹0 commission.
+              </p>
+
+              <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <a href="#apps-catalogue" class="px-6 py-3.5 rounded-2xl bg-[#111118] hover:bg-[#FF4F2B] text-white text-xs sm:text-sm font-extrabold shadow-lg transition">
+                  Start Free — Choose an App
+                </a>
+                <a href="#how-it-works" class="px-6 py-3.5 rounded-2xl bg-white border border-[#E6E6EE] hover:border-[#111118] text-[#111118] text-xs sm:text-sm font-extrabold transition">
+                  See How It Works
+                </a>
+              </div>
+
+              <!-- Trust Strip -->
+              <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-3 text-xs font-semibold text-neutral-600">
+                <span class="inline-flex items-center gap-1.5"><span class="text-[#00875A]">${ICONS.check}</span> 14-Day Free Trial</span>
+                <span class="inline-flex items-center gap-1.5"><span class="text-[#00875A]">${ICONS.check}</span> Works on Any Phone</span>
+                <span class="inline-flex items-center gap-1.5"><span class="text-[#00875A]">${ICONS.check}</span> ₹0 Commission on Sales</span>
+                <span class="inline-flex items-center gap-1.5"><span class="text-[#00875A]">${ICONS.check}</span> Cloud Storage Included</span>
               </div>
             </section>
 
-            <!-- Featured App Spotlight -->
+            <!-- 2. Odoo-Style Quick App Launcher Strip -->
+            <section class="bg-white border border-[#E6E6EE] rounded-3xl p-5 sm:p-6 shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <span class="text-[11px] font-extrabold uppercase tracking-widest text-neutral-400">App Suite</span>
+                <span class="text-[11px] font-semibold text-neutral-500">Tap any app to inspect or launch</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                ${state.apps.map((a) => `
+                  <button type="button" onclick="openAppDetail('${a.id}', false)" class="p-3 rounded-2xl bg-[#F8F8FB] hover:bg-[#FFF0EC] border border-[#ECECF2] hover:border-[#FFD8CE] transition flex items-center gap-3 text-left group">
+                    <img src="${esc(a.coverUrl || FALLBACK_COVER)}" onerror="this.src='${FALLBACK_COVER}'" class="w-11 h-11 rounded-xl object-cover border border-[#E6E6EE] shrink-0" />
+                    <div class="min-w-0">
+                      <div class="text-xs font-extrabold text-[#111118] group-hover:text-[#FF4F2B] truncate">${esc(a.name.split('—')[0].trim())}</div>
+                      <div class="text-[10px] text-neutral-500 truncate">${esc(a.category)}</div>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </section>
+
+            <!-- 3. Featured App Spotlight -->
             ${featuredApp && state.category === 'All' && !state.search ? `
               <section class="bg-[#111118] text-white rounded-[28px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-xl">
                 <div class="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between space-y-5">
                   <div class="space-y-3">
                     <div class="flex items-center gap-2">
-                      <span class="px-2.5 py-1 rounded-lg bg-[#FF4F2B] text-white text-[10px] font-extrabold uppercase tracking-wider">Featured Launch</span>
+                      <span class="px-2.5 py-1 rounded-lg bg-[#FF4F2B] text-white text-[10px] font-extrabold uppercase tracking-wider">Most Popular</span>
                       <span class="px-2.5 py-1 rounded-lg bg-white/10 text-neutral-200 text-[10px] font-bold">${esc(featuredApp.category)}</span>
                     </div>
                     <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${esc(featuredApp.name)}</h2>
@@ -1036,18 +1116,18 @@
 
                   <div class="space-y-4">
                     <div class="flex items-baseline gap-2 flex-wrap">
-                      <span class="text-[11px] text-neutral-400">Starting at</span>
+                      <span class="text-[11px] text-neutral-400">After 14-day free trial:</span>
                       <span class="font-mono text-xl font-extrabold text-white">${formatINR(featuredApp.priceMonthly)}<span class="text-xs font-normal text-neutral-400">/mo</span></span>
                       <span class="text-xs text-neutral-500">• Lifetime ${formatINR(featuredApp.priceLifetime)}</span>
                     </div>
                     <div class="flex flex-wrap gap-2.5">
                       ${featuredApp.liveUrl ? `
                         <a href="${esc(featuredApp.liveUrl)}" target="_blank" rel="noopener" class="px-5 py-3 rounded-xl bg-white text-[#111118] text-xs font-extrabold flex items-center gap-1.5 hover:bg-neutral-100 transition">
-                          Launch Live App ${ICONS.arrowUpRight}
+                          Start Free Trial ${ICONS.arrowUpRight}
                         </a>
                       ` : ''}
                       <button type="button" onclick="openAppDetail('${featuredApp.id}', true)" class="px-5 py-3 rounded-xl bg-[#FF4F2B] text-white text-xs font-extrabold flex items-center gap-1.5 hover:bg-[#E63F1D] transition">
-                        ${ICONS.bag} Buy / Get License
+                        ${ICONS.bag} View Plans &amp; Buy
                       </button>
                     </div>
                   </div>
@@ -1059,8 +1139,20 @@
               </section>
             ` : ''}
 
-            <!-- Category Filter Bar -->
-            <section class="space-y-5">
+            <!-- 4. All Business Apps Catalogue -->
+            <section id="apps-catalogue" class="space-y-5 scroll-mt-20">
+              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                  <span class="text-[11px] font-extrabold uppercase tracking-widest text-[#FF4F2B]">Ready-to-Use Software</span>
+                  <h2 class="text-2xl font-extrabold text-[#111118] mt-0.5">Choose an App for Your Business</h2>
+                </div>
+                <div class="w-full sm:w-72 flex items-center gap-2 bg-white border border-[#E6E6EE] rounded-2xl px-3.5 py-2.5">
+                  <span class="text-neutral-400">${ICONS.search}</span>
+                  <input type="text" value="${esc(state.search)}" oninput="state.search=this.value;render()" placeholder="Search apps..." class="w-full text-xs font-semibold focus:outline-none bg-transparent" />
+                  ${state.search ? `<button type="button" onclick="state.search='';render()" class="text-neutral-400">${ICONS.close}</button>` : ''}
+                </div>
+              </div>
+
               <div class="flex items-center justify-between gap-3 flex-wrap">
                 <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                   ${CATEGORIES.map((c) => `
@@ -1075,7 +1167,7 @@
               <!-- Web Apps Grid -->
               ${filteredApps.length === 0 ? `
                 <div class="bg-white border border-[#E6E6EE] rounded-3xl p-12 text-center space-y-2">
-                  <p class="text-sm font-bold text-[#111118]">No web apps matched your filter.</p>
+                  <p class="text-sm font-bold text-[#111118]">No apps matched your filter.</p>
                   <button type="button" onclick="state.category='All';state.search='';render()" class="text-xs font-extrabold text-[#FF4F2B]">Reset Filters</button>
                 </div>
               ` : `
@@ -1098,22 +1190,22 @@
                       <div class="px-5 pb-5 pt-2 space-y-3.5">
                         <div class="flex items-baseline justify-between pt-3 border-t border-[#F0F0F5]">
                           <div>
-                            <span class="text-[10px] text-neutral-400 block">Starts from</span>
+                            <span class="text-[10px] text-neutral-400 block">After free trial</span>
                             <span class="font-mono text-sm font-extrabold text-[#111118]">${formatINR(a.priceMonthly)}<span class="text-[10px] font-normal text-neutral-500">/mo</span></span>
                           </div>
-                          <button type="button" onclick="openAppDetail('${a.id}', false)" class="text-[11px] font-bold text-neutral-500 hover:text-[#111118]">Details &amp; Plans →</button>
+                          <button type="button" onclick="openAppDetail('${a.id}', false)" class="text-[11px] font-bold text-neutral-500 hover:text-[#111118]">Features &amp; Plans →</button>
                         </div>
 
                         <div class="grid grid-cols-2 gap-2">
                           ${a.liveUrl ? `
-                            <a href="${esc(a.liveUrl)}" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-[#F3F3F7] hover:bg-[#E7E7EF] text-[#111118] text-xs font-extrabold flex items-center justify-center gap-1 transition">
-                              Open App ${ICONS.arrowUpRight}
+                            <a href="${esc(a.liveUrl)}" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-[#111118] hover:bg-[#FF4F2B] text-white text-xs font-extrabold flex items-center justify-center gap-1 transition">
+                              Try Free ${ICONS.arrowUpRight}
                             </a>
                           ` : `
                             <button type="button" disabled class="py-2.5 rounded-xl bg-neutral-100 text-neutral-400 text-xs font-bold cursor-not-allowed">Coming Soon</button>
                           `}
-                          <button type="button" onclick="openAppDetail('${a.id}', true)" class="py-2.5 rounded-xl bg-[#111118] hover:bg-[#FF4F2B] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                            ${ICONS.bag} Buy Now
+                          <button type="button" onclick="openAppDetail('${a.id}', true)" class="py-2.5 rounded-xl bg-[#F3F3F7] hover:bg-[#E7E7EF] text-[#111118] text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                            ${ICONS.bag} Buy Plan
                           </button>
                         </div>
                       </div>
@@ -1122,17 +1214,95 @@
                 </div>
               `}
             </section>
+
+            <!-- 5. 3-Step Self-Serve Onboarding (Zero Calls Needed) -->
+            <section id="how-it-works" class="space-y-6 scroll-mt-20">
+              <div class="text-center max-w-xl mx-auto">
+                <span class="text-[11px] font-extrabold uppercase tracking-widest text-[#00875A]">100% Self-Serve</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111118] mt-1">Go Live in 3 Simple Steps</h2>
+                <p class="text-xs sm:text-sm text-neutral-600 mt-1.5">No onboarding meetings or phone calls required. Everything starts instantly on your phone.</p>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="bg-white border border-[#E6E6EE] rounded-3xl p-6 space-y-3">
+                  <div class="w-10 h-10 rounded-2xl bg-[#FFF0EC] text-[#FF4F2B] font-mono font-extrabold text-sm flex items-center justify-center">01</div>
+                  <h3 class="text-base font-extrabold text-[#111118]">Launch Free Trial</h3>
+                  <p class="text-xs text-neutral-600 leading-relaxed">Click <b>Try Free</b> on any app above and create your business account in 60 seconds with your WhatsApp number.</p>
+                </div>
+                <div class="bg-white border border-[#E6E6EE] rounded-3xl p-6 space-y-3">
+                  <div class="w-10 h-10 rounded-2xl bg-[#ECFDF5] text-[#00875A] font-mono font-extrabold text-sm flex items-center justify-center">02</div>
+                  <h3 class="text-base font-extrabold text-[#111118]">Test for 14 Days</h3>
+                  <p class="text-xs text-neutral-600 leading-relaxed">Add your products, upload photos &amp; logo, and share your link with real customers. Pay ₹0 during your trial.</p>
+                </div>
+                <div class="bg-white border border-[#E6E6EE] rounded-3xl p-6 space-y-3">
+                  <div class="w-10 h-10 rounded-2xl bg-[#F3F3F7] text-[#111118] font-mono font-extrabold text-sm flex items-center justify-center">03</div>
+                  <h3 class="text-base font-extrabold text-[#111118]">Activate via UPI</h3>
+                  <p class="text-xs text-neutral-600 leading-relaxed">Love it? Choose a Monthly or Lifetime plan here, pay via UPI, and message on WhatsApp to unlock Pro.</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- 6. Built-in FAQ Accordion (Cuts 80% of Support Messages) -->
+            <section id="faq" class="max-w-3xl mx-auto space-y-5 scroll-mt-20">
+              <div class="text-center">
+                <span class="text-[11px] font-extrabold uppercase tracking-widest text-neutral-400">Common Questions</span>
+                <h2 class="text-2xl font-extrabold text-[#111118] mt-1">Frequently Asked Questions</h2>
+              </div>
+
+              <div class="space-y-2.5">
+                ${FAQ_ITEMS.map((item, idx) => {
+                  const isOpen = state.openFaqIdx === idx;
+                  return `
+                    <div class="bg-white border border-[#E6E6EE] rounded-2xl overflow-hidden">
+                      <button type="button" onclick="state.openFaqIdx=${isOpen ? -1 : idx};render()" class="w-full px-5 py-4 text-left flex items-center justify-between gap-3">
+                        <span class="text-xs sm:text-sm font-extrabold text-[#111118]">${esc(item.q)}</span>
+                        <span class="text-neutral-400 transition-transform ${isOpen ? 'rotate-180 text-[#111118]' : ''}">${ICONS.chevron}</span>
+                      </button>
+                      ${isOpen ? `
+                        <div class="px-5 pb-4 text-xs text-neutral-600 leading-relaxed border-t border-[#F3F3F7] pt-3">
+                          ${esc(item.a)}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+
+            <!-- 7. Async WhatsApp Support Card (Zero-Staff Friendly) -->
+            <section class="bg-white border border-[#E6E6EE] rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div class="space-y-1.5 max-w-xl">
+                <div class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#00875A]">
+                  ${ICONS.clock}
+                  <span>${esc(state.studio.supportHours || DEFAULT_STUDIO.supportHours)}</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-[#111118]">Have a question about plans or activation?</h3>
+                <p class="text-xs text-neutral-600 leading-relaxed">Drop us a WhatsApp message anytime with your shop name and app name. We reply to every message during evening support hours.</p>
+              </div>
+              <a href="https://wa.me/${esc(String(state.studio.whatsapp || '').replace(/\D/g, ''))}?text=${encodeURIComponent('Hi ' + state.studio.name + ', I have a question about your business apps.')}" target="_blank" class="px-5 py-3.5 rounded-2xl bg-[#00875A] hover:bg-[#00734D] text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 shrink-0 shadow-sm transition">
+                ${ICONS.whatsapp}
+                <span>Message on WhatsApp</span>
+              </a>
+            </section>
           </main>
         `}
 
-        <!-- Minimal Studio Footer -->
-        <footer class="border-t border-[#E6E6EE] bg-white mt-12">
+        <!-- Clean Company Footer (Discreet Owner Console Access) -->
+        <footer class="border-t border-[#E6E6EE] bg-white mt-14">
           <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
             <div class="flex items-center gap-2 font-semibold text-[#111118]">
               ${ICONS.layers}
               <span>${esc(state.studio.name)}</span>
+              <span class="text-neutral-300">•</span>
+              <span class="font-normal text-neutral-500">${esc(state.studio.city)}</span>
             </div>
-            <div>Built &amp; operated in ${esc(state.studio.city)} • Direct Licensing &amp; Custom Builds</div>
+            <div class="flex items-center gap-4">
+              <span class="text-[11px] text-neutral-400">Self-Serve Cloud Business Apps</span>
+              <button type="button" onclick="openOwnerPinModal()" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-400 hover:text-[#111118] transition" title="Owner Console">
+                <span class="w-1.5 h-1.5 rounded-full ${state.isCloudLive ? 'bg-[#00875A]' : 'bg-amber-400'}"></span>
+                <span>Owner</span>
+              </button>
+            </div>
           </div>
         </footer>
       `;
